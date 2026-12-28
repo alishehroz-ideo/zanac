@@ -127,7 +127,7 @@
       // Deliberately fire-and-forget. Nothing below awaits it, so the Unity download is
       // never delayed by this request.
       (function loadTenantIcon() {
-        var DEFAULT_API_BASE = "https://api.g-b.store";   // production (prod branch); staging = api.staging.g-b.store, flip with GameBullEndpoints
+        var DEFAULT_API_BASE = "https://api.g-b.store";   // staging; prod builds flip this to api.g-b.store (with GameBullEndpoints)
         var DEFAULT_GAME_ID  = "ZANAC";
         var FETCH_TIMEOUT_MS = 4000;
 
@@ -248,7 +248,7 @@
       // Build filenames never change between deploys, so browsers happily serve a stale wasm
       // from cache and you end up debugging code that is not running. Version-stamp every
       // payload URL so a new build is always fetched fresh.
-      var BUILD_V = "1.0-20261112091258";
+      var BUILD_V = "1.0-20261228224510";
       function v(u) { return u + (u.indexOf("?") < 0 ? "?" : "&") + "v=" + encodeURIComponent(BUILD_V); }
 
       var loaderUrl = v(buildUrl + "/build.loader.js");
@@ -306,7 +306,14 @@
           // Paired with the #unity-container rule in the <style> block above. Keep this colour
           // identical to the fallback there and to GROUND in Tools/bake_loading_bg.py.
           var container = document.querySelector("#unity-container");
-          if (container) container.style.background = "#0e0e12";
+          // DIRECT START: not before the game has drawn its first frame (its boot cover, this same art), or a flat
+          // frame shows in between. The game calls window.gbLoaderDone; the timer is the safety net.
+          window.gbLoaderDone = function () {
+            if (window.gbLoaderDone.done) return;
+            window.gbLoaderDone.done = true;
+            if (container) container.style.background = "#0e0e12";
+          };
+          setTimeout(window.gbLoaderDone, 8000);
 
           resizeCanvas();
 
